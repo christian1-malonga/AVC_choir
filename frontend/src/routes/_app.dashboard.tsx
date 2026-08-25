@@ -16,6 +16,10 @@ export const Route = createFileRoute("/_app/dashboard")({
 
 function DashboardRouter() {
   const { user } = useAuth();
+  // BACKEND HANDOFF: Node.js supplies user.role and user.section through /auth/login/ or /auth/me/.
+  // A normal member must keep role="member" so this route renders the existing
+  // frontend/src/components/dashboard/MemberDashboard.tsx component.
+
   if (!user) return null;
 
   const dashboard = (() => {
@@ -33,5 +37,10 @@ function DashboardRouter() {
     }
   })();
 
-  return <div className="space-y-6"><BirthdayBanner />{dashboard}</div>;
+  return (
+    <div className="space-y-6">
+      <BirthdayBanner />
+      {dashboard}
+    </div>
+  );
 }

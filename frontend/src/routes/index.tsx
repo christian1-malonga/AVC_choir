@@ -14,7 +14,8 @@ function IndexRedirect() {
   useEffect(() => {
     if (!hydrated) return;
     if (!user) navigate({ to: "/login" });
-    else if (!user.approved) navigate({ to: "/pending" });
+    // BACKEND HANDOFF: no approval status is required before entering the app.
+    // If the API requires a section during onboarding, the frontend opens that page directly.
     else if (!user.section) navigate({ to: "/select-section" });
     else navigate({ to: "/dashboard" });
   }, [user, hydrated, navigate]);

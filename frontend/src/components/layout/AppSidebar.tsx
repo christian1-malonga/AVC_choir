@@ -13,7 +13,6 @@ import {
   Receipt,
   ScrollText,
   Settings,
-  Shield,
   Upload,
   User,
   Users,
@@ -52,7 +51,7 @@ const accountNav: NavItem[] = [
 const presidentNav: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: BarChart3 },
   { title: "Members", url: "/members", icon: Users },
-  { title: "Approvals", url: "/approvals", icon: Shield },
+
   { title: "Audit Logs", url: "/audit-logs", icon: ScrollText },
   { title: "Documents", url: "/documents", icon: FileText },
   { title: "Music Library", url: "/music", icon: Music },
@@ -93,6 +92,8 @@ export function AppSidebar() {
   const pathname = useRouterState({ select: (router) => router.location.pathname });
   const navigate = useNavigate();
 
+  // BACKEND HANDOFF: user.role comes from the authenticated Node.js user response.
+  // Keep role names synchronized with the backend so the correct dashboard and navigation appear.
   const workspaceItems = useMemo<NavItem[]>(() => {
     switch (user?.role) {
       case "president":

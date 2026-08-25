@@ -1,17 +1,21 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { Users, Music, Wallet, Calendar, Megaphone, FileText, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import {
+  Users,
+  Music,
+  Wallet,
+  Calendar,
+  Megaphone,
+  FileText,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+} from "lucide-react";
 import { StatCard } from "./StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth/context";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { notificationsService, type NotificationItem } from "@/lib/api/services/notifications";
 import { documentsService, type DocItem } from "@/lib/api/services/documents";
 import { debtService, type Debt } from "@/lib/api/services/debts";
@@ -27,12 +31,25 @@ export function MemberDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // BACKEND HANDOFF: these service calls are the data boundary for the member dashboard.
+    // Once Node.js is connected, each service should use the authenticated session and return
+    // the typed data consumed below. The dashboard itself should not contain auth requests.
     setLoading(true);
+
     Promise.all([
       notificationsService.list(),
       documentsService.listAll(),
       debtService.my(),
-      attendanceService.my().catch(() => ({ data: { present_count: 0, absent_count: 0, total_sessions: 0, percentage: 100, history: [] } })),
+      attendanceService.my().catch(() => ({
+        data: {
+          present_count: 0,
+          absent_count: 0,
+          late_count: 0,
+          total_sessions: 0,
+          percentage: 100,
+          history: [],
+        },
+      })),
     ])
       .then(([notificationsResponse, documentsResponse, debtResponse, attendanceResponse]) => {
         setNotifications(notificationsResponse.data);
@@ -53,23 +70,29 @@ export function MemberDashboard() {
   const announcementItems = notifications.filter((item) => item.type === "ANNOUNCEMENT");
   const latestDocuments = documents.slice(0, 3);
 
-  // Attendance Chart Data: Blue = Present (#3b82f6), Red = Absent (#ef4444)
+  // Attendance Chart Data: Dark green = Present (#166534), Dark red = Absent (#991b1b)
   const attendanceChartData = [
     { name: "Present", value: attendance ? attendance.present_count : 0 },
     { name: "Absent", value: attendance ? attendance.absent_count : 0 },
   ];
   const hasAttendanceData = (attendance?.total_sessions ?? 0) > 0;
-  const ATTENDANCE_COLORS = ["#3b82f6", "#ef4444"];
+  const ATTENDANCE_COLORS = ["#166534", "#991b1b"];
 
-  // Debt Chart Data: Blue = Paid (#3b82f6), Yellow = Late / Pending (#eab308)
-  const pendingDebt = debt ? Number(debt.total_absence_debt) + Number(debt.total_late_debt) : 0;
-  const paidDebt = debt ? Number(debt.total_paid) : 0;
+  // Debt Chart Data: Dark green = Paid (#166534), Dark yellow = Late / Pending (#a16207)
+  // BACKEND HANDOFF: normalize optional/missing debt totals so one incomplete response
+  // cannot crash the whole dashboard during onboarding or while the API is loading.
+  const pendingDebt = debt
+    ? Number(debt.total_absence_debt ?? 0) + Number(debt.total_late_debt ?? 0)
+    : 0;
+  const paidDebt = debt ? Number(debt.total_paid ?? 0) : 0;
+  const totalDebt = debt ? Number(debt.total_debt ?? pendingDebt + paidDebt) : 0;
+
   const debtChartData = [
     { name: "Paid", value: paidDebt },
     { name: "Late / Pending", value: pendingDebt },
   ];
   const hasDebtData = paidDebt > 0 || pendingDebt > 0;
-  const DEBT_PIE_COLORS = ["#3b82f6", "#eab308"];
+  const DEBT_PIE_COLORS = ["#166534", "#a16207"];
 
   return (
     <div className="space-y-6">
@@ -84,14 +107,12 @@ export function MemberDashboard() {
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Section{" "}
-              <span className="font-medium capitalize text-foreground">{user?.section ?? "Not assigned"}</span> ·
-              Status Approved
+              <span className="font-medium capitalize text-foreground">
+                {user?.section ?? "Not assigned"}
+              </span>
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="outline" className="rounded-sm font-normal">
-              Approved
-            </Badge>
             {user?.section && (
               <Badge variant="outline" className="rounded-sm font-normal capitalize">
                 {user.section}
@@ -106,17 +127,19 @@ export function MemberDashboard() {
           label="Attendance Rate"
           value={attendance ? `${attendance.percentage}%` : loading ? "Loading..." : "100%"}
           icon={Users}
-          hint={attendance?.total_sessions ? `${attendance.present_count}/${attendance.total_sessions} sessions` : "No sessions recorded"}
+          hint={
+            attendance?.total_sessions
+              ? `${attendance.present_count}/${attendance.total_sessions} sessions`
+              : "No sessions recorded"
+          }
           variant="primary"
         />
         <StatCard
           label="Outstanding Debt"
-          value={
-            debt ? `₺${debt.total_debt.toLocaleString()}` : loading ? "Loading..." : "₺0"
-          }
+          value={debt ? `₺${totalDebt.toLocaleString()}` : loading ? "Loading..." : "₺0"}
           icon={Wallet}
           hint="Turkish Lira (₺)"
-          variant={debt && Number(debt.total_debt) > 0 ? "destructive" : "success"}
+          variant={totalDebt > 0 ? "destructive" : "success"}
           delay={0.05}
         />
         <StatCard
@@ -143,9 +166,7 @@ export function MemberDashboard() {
             <CardTitle className="text-base flex items-center gap-2">
               <Users className="h-4 w-4 text-primary" /> Attendance
             </CardTitle>
-            <Badge variant="secondary">
-              {attendance?.total_sessions ?? 0} Sessions
-            </Badge>
+            <Badge variant="secondary">{attendance?.total_sessions ?? 0} Sessions</Badge>
           </CardHeader>
           <CardContent className="pt-2">
             {hasAttendanceData ? (
@@ -178,11 +199,17 @@ export function MemberDashboard() {
             )}
             <div className="mt-4 flex justify-center gap-6 text-xs font-medium">
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: ATTENDANCE_COLORS[0] }} />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ background: ATTENDANCE_COLORS[0] }}
+                />
                 <span>Present ({attendance?.present_count ?? 0})</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: ATTENDANCE_COLORS[1] }} />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ background: ATTENDANCE_COLORS[1] }}
+                />
                 <span>Absent ({attendance?.absent_count ?? 0})</span>
               </div>
             </div>
@@ -195,7 +222,9 @@ export function MemberDashboard() {
             <CardTitle className="text-base flex items-center gap-2">
               <Wallet className="h-4 w-4 text-amber-500" /> Debt Overview
             </CardTitle>
-            <Badge variant="outline" className="text-xs">Turkish Lira (₺)</Badge>
+            <Badge variant="outline" className="text-xs">
+              Turkish Lira (₺)
+            </Badge>
           </CardHeader>
           <CardContent className="pt-2">
             {hasDebtData ? (
@@ -228,11 +257,17 @@ export function MemberDashboard() {
             )}
             <div className="mt-4 flex justify-center gap-6 text-xs font-medium">
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: DEBT_PIE_COLORS[0] }} />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ background: DEBT_PIE_COLORS[0] }}
+                />
                 <span>Paid (₺{paidDebt.toLocaleString()})</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: DEBT_PIE_COLORS[1] }} />
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ background: DEBT_PIE_COLORS[1] }}
+                />
                 <span>Late / Pending (₺{pendingDebt.toLocaleString()})</span>
               </div>
             </div>
@@ -314,11 +349,17 @@ export function MemberDashboard() {
             <div className="space-y-3">
               <div className="p-3 rounded-lg border border-primary/20 bg-primary/5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase text-primary">Next Rehearsal</span>
-                  <Badge variant="outline" className="text-[10px]">Upcoming</Badge>
+                  <span className="text-xs font-semibold uppercase text-primary">
+                    Next Rehearsal
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">
+                    Upcoming
+                  </Badge>
                 </div>
                 <p className="mt-1 text-sm font-medium">Saturday Rehearsal</p>
-                <p className="text-xs text-muted-foreground">Saturday at 4:00 PM · Main Sanctuary</p>
+                <p className="text-xs text-muted-foreground">
+                  Saturday at 4:00 PM · Main Sanctuary
+                </p>
               </div>
             </div>
           </CardContent>

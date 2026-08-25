@@ -2,12 +2,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Logo } from "@/components/layout/Logo";
+import { useAuth } from "@/lib/auth/context";
 import { authService } from "@/lib/api/services/auth";
 import { toast } from "sonner";
 
@@ -24,13 +26,18 @@ interface FormData {
   phone: string;
   password: string;
   confirm: string;
-  leadership_code?: string;
 }
 
 function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { register, handleSubmit, watch, formState: { errors } } = useForm<FormData>();
+  const { login } = useAuth();
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<FormData>();
 
   async function onSubmit(data: FormData) {
     if (data.password !== data.confirm) return toast.error("Passwords don't match");
@@ -38,18 +45,25 @@ function RegisterPage() {
     setLoading(true);
 
     try {
-      await authService.register({
-          first_name: data.first_name,
-          last_name: data.last_name,
-          email: data.email,
-          phone: data.phone,
-          password: data.password,
-          leadership_code: data.leadership_code,
-        });
-      toast.success("Registration submitted");
-      navigate({ to: "/pending" });
+      // BACKEND HANDOFF: authService.register() is the React-to-Node.js registration boundary.
+      // The Node.js endpoint should validate the payload, create the account, and return a
+      // clear success/error response. Approval is intentionally not part of this frontend flow.
+      const response = await authService.register({
+        first_name: data.first_name,
+        last_name: data.last_name,
+        email: data.email,
+        phone: data.phone,
+        password: data.password,
+      });
+      // BACKEND HANDOFF: a successful registration should establish a session through either
+      // response.data.token or an httpOnly cookie before the user enters onboarding.
+      login(response.data.user, response.data.token);
+      toast.success("Account created. Choose your choir section to continue.");
+      // New users choose a section first; SelectSectionPage then routes to MemberDashboard.
+      navigate({ to: "/select-section" });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Registration failed. Please try again.";
+      const message =
+        error instanceof Error ? error.message : "Registration failed. Please try again.";
       toast.error(message);
     } finally {
       setLoading(false);
@@ -68,63 +82,107 @@ function RegisterPage() {
             Join a choir that <span className="text-gold">lifts hearts.</span>
           </h1>
           <p className="text-white/80">
-            Create your account, wait for the President's approval, then step into the ministry.
+            Create your account, then sign in to step into the ministry.
           </p>
         </div>
-        <p className="relative text-xs text-white/60">© {new Date().getFullYear()} St. Barnabas AVC</p>
+        <p className="relative text-xs text-white/60">
+          © {new Date().getFullYear()} St. Barnabas AVC
+        </p>
       </div>
 
       <div className="flex items-center justify-center p-6 bg-background">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-md"
+        >
           <Card className="shadow-elegant border-border/60">
             <CardContent className="p-6 space-y-5">
               <Logo className="mx-auto" />
               <div>
                 <h2 className="text-2xl font-bold">Create your account</h2>
-                <p className="text-sm text-muted-foreground mt-1">All fields are required unless noted.</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  All fields are required unless noted.
+                </p>
               </div>
+
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Field label="First Name" error={errors.first_name?.message}>
-                    <Input placeholder="Grace" {...register("first_name", { required: "Required" })} />
+                    <Input
+                      placeholder="Enter your first name"
+                      {...register("first_name", { required: "Required" })}
+                    />
                   </Field>
                   <Field label="Last Name" error={errors.last_name?.message}>
-                    <Input placeholder="Muthoni" {...register("last_name", { required: "Required" })} />
+                    <Input
+                      placeholder="Enter your last name"
+                      {...register("last_name", { required: "Required" })}
+                    />
                   </Field>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Field label="Email" error={errors.email?.message}>
-                    <Input type="email" placeholder="Enter your email" {...register("email", { required: "Required" })} />
+                    <Input
+                      type="email"
+                      placeholder="Enter your email"
+                      {...register("email", { required: "Required" })}
+                    />
                   </Field>
                   <Field label="Phone" error={errors.phone?.message}>
-                    <Input placeholder="Enter your phone number" {...register("phone", { required: "Required" })} />
+                    <Input
+                      placeholder="Enter your phone number"
+                      {...register("phone", { required: "Required" })}
+                    />
                   </Field>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Field label="Password" error={errors.password?.message}>
-                    <Input type="password" placeholder="Enter your password" {...register("password", { required: "Required", minLength: 6 })} />
+                    <Input
+                      type="password"
+                      placeholder="Enter your password"
+                      {...register("password", { required: "Required", minLength: 6 })}
+                    />
                   </Field>
                   <Field label="Confirm Password" error={errors.confirm?.message}>
-                    <Input type="password" placeholder="Confirm your password" {...register("confirm", { required: "Required", validate: (v) => v === watch("password") || "Passwords don't match" })} />
+                    <Input
+                      type="password"
+                      placeholder="Confirm your password"
+                      {...register("confirm", {
+                        required: "Required",
+                        validate: (v) => v === watch("password") || "Passwords don't match",
+                      })}
+                    />
                   </Field>
                 </div>
 
-                <div className="rounded-lg border border-dashed border-gold/60 bg-gold/5 p-4 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-gold-foreground" />
-                    <Label className="text-sm font-semibold">Leadership Access Code (optional)</Label>
-                  </div>
-                  <Input placeholder="Leave blank for member access" {...register("leadership_code")} />
-                  <p className="text-[11px] text-muted-foreground">
-                    If provided, the backend validates it for the President login flow. Leave blank for normal member registration.
-                  </p>
-                </div>
-
-                <Button type="submit" disabled={loading} className="w-full bg-gradient-primary text-primary-foreground shadow-elegant">
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-gradient-primary text-primary-foreground shadow-elegant"
+                >
                   {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Create Account
                 </Button>
               </form>
+
+              <div className="my-5 flex items-center gap-3" aria-hidden="true">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                  or
+                </span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+
+              {/* BACKEND HANDOFF: connect this callback to the Node.js Google OAuth start/callback flow.
+                  The button remains type="button" and does not submit the registration form. */}
+              <GoogleAuthButton
+                label="Sign up with Google"
+                onClick={() =>
+                  toast.info("Google sign-up will be available once authentication is connected.")
+                }
+              />
+
               <div className="text-sm text-center text-muted-foreground">
                 Already have an account?{" "}
                 <Link to="/login" className="text-secondary font-medium hover:underline">
@@ -139,7 +197,15 @@ function RegisterPage() {
   );
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-1.5">
       <Label className="text-sm">{label}</Label>

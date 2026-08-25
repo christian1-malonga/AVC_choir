@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/layout/Logo";
@@ -31,6 +33,9 @@ function LoginPage() {
     setLoading(true);
 
     try {
+      // BACKEND HANDOFF: authService.login() is the React-to-Node.js boundary.
+      // The Node.js endpoint should return { token, user }; the auth context stores both
+      // and the frontend then routes the user to the dashboard or section selection.
       const response = await authService.login({ email, password });
       const user = response.data.user;
       login(user, response.data.token);
@@ -41,7 +46,8 @@ function LoginPage() {
         navigate({ to: "/select-section" });
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Login failed. Please check your credentials.";
+      const message =
+        error instanceof Error ? error.message : "Login failed. Please check your credentials.";
       toast.error(message);
     } finally {
       setLoading(false);
@@ -62,8 +68,8 @@ function LoginPage() {
             Membership, finance, and repertoire management for St. Barnabas AVC.
           </h1>
           <p className="text-sm text-white/60 leading-relaxed">
-            A secure administrative environment for choir leadership. All activity is logged and access is
-            restricted to verified members.
+            A secure administrative environment for choir leadership. All activity is logged and
+            access is restricted to verified members.
           </p>
 
           <dl className="grid grid-cols-2 gap-6 pt-4 border-t border-white/10">
@@ -80,7 +86,9 @@ function LoginPage() {
 
         <div className="flex items-center justify-between text-[11px] text-white/40">
           <span>© {new Date().getFullYear()} St. Barnabas AVC</span>
-          <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" /> TLS 1.3 · SSO Ready</span>
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" /> TLS 1.3 · SSO Ready
+          </span>
         </div>
       </div>
 
@@ -92,16 +100,23 @@ function LoginPage() {
           </div>
 
           <div className="mb-8">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground mb-2">Sign in</p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground mb-2">
+              Sign in
+            </p>
             <h2 className="text-2xl font-semibold tracking-tight">Access your account</h2>
             <p className="text-sm text-muted-foreground mt-2">
-              Use your registered email and password. Access is limited to approved members.
+              Use any email and password in frontend demo mode. The live Node.js API will validate
+              credentials when it is connected.
             </p>
           </div>
 
+          {/* BACKEND HANDOFF: this form calls authService.login() with the two fields below.
+              Keep the field names `email` and `password` aligned with the Node.js request body. */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-xs font-medium">Email address</Label>
+              <Label htmlFor="email" className="text-xs font-medium">
+                Email address
+              </Label>
               <Input
                 id="email"
                 type="email"
@@ -114,8 +129,13 @@ function LoginPage() {
             </div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-xs font-medium">Password</Label>
-                <button type="button" className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2">
+                <Label htmlFor="password" className="text-xs font-medium">
+                  Password
+                </Label>
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+                >
                   Forgot?
                 </button>
               </div>
@@ -160,9 +180,29 @@ function LoginPage() {
             </Button>
           </form>
 
+          <div className="my-5 flex items-center gap-3" aria-hidden="true">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+              or
+            </span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          {/* BACKEND HANDOFF: wire this callback to the Node.js Google OAuth start/callback flow.
+              Keep this button type="button" so it never submits the email/password form. */}
+          <GoogleAuthButton
+            label="Sign in with Google"
+            onClick={() =>
+              toast.info("Google sign-in will be available once authentication is connected.")
+            }
+          />
+
           <div className="mt-8 pt-6 border-t border-border text-xs text-muted-foreground flex items-center justify-between">
             <span>Need an account?</span>
-            <Link to="/register" className="text-foreground font-medium hover:underline underline-offset-2">
+            <Link
+              to="/register"
+              className="text-foreground font-medium hover:underline underline-offset-2"
+            >
               Request access →
             </Link>
           </div>

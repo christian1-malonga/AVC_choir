@@ -12,11 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as PendingRouteImport } from './routes/pending'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SelectSectionRouteImport } from './routes/select-section'
 import { Route as AppAnnouncementsRouteImport } from './routes/_app.announcements'
-import { Route as AppApprovalsRouteImport } from './routes/_app.approvals'
 import { Route as AppAttendanceRouteImport } from './routes/_app.attendance'
 import { Route as AppAuditLogsRouteImport } from './routes/_app.audit-logs'
 import { Route as AppCheckInRouteImport } from './routes/_app.check-in'
@@ -48,11 +46,6 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PendingRoute = PendingRouteImport.update({
-  id: '/pending',
-  path: '/pending',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -66,11 +59,6 @@ const SelectSectionRoute = SelectSectionRouteImport.update({
 const AppAnnouncementsRoute = AppAnnouncementsRouteImport.update({
   id: '/announcements',
   path: '/announcements',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppApprovalsRoute = AppApprovalsRouteImport.update({
-  id: '/approvals',
-  path: '/approvals',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAttendanceRoute = AppAttendanceRouteImport.update({
@@ -157,11 +145,9 @@ const ApiChatRoute = ApiChatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/pending': typeof PendingRoute
   '/register': typeof RegisterRoute
   '/select-section': typeof SelectSectionRoute
   '/announcements': typeof AppAnnouncementsRoute
-  '/approvals': typeof AppApprovalsRoute
   '/attendance': typeof AppAttendanceRoute
   '/audit-logs': typeof AppAuditLogsRoute
   '/check-in': typeof AppCheckInRoute
@@ -182,11 +168,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/pending': typeof PendingRoute
   '/register': typeof RegisterRoute
   '/select-section': typeof SelectSectionRoute
   '/announcements': typeof AppAnnouncementsRoute
-  '/approvals': typeof AppApprovalsRoute
   '/attendance': typeof AppAttendanceRoute
   '/audit-logs': typeof AppAuditLogsRoute
   '/check-in': typeof AppCheckInRoute
@@ -209,11 +193,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/pending': typeof PendingRoute
   '/register': typeof RegisterRoute
   '/select-section': typeof SelectSectionRoute
   '/_app/announcements': typeof AppAnnouncementsRoute
-  '/_app/approvals': typeof AppApprovalsRoute
   '/_app/attendance': typeof AppAttendanceRoute
   '/_app/audit-logs': typeof AppAuditLogsRoute
   '/_app/check-in': typeof AppCheckInRoute
@@ -236,11 +218,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
-    | '/pending'
     | '/register'
     | '/select-section'
     | '/announcements'
-    | '/approvals'
     | '/attendance'
     | '/audit-logs'
     | '/check-in'
@@ -261,11 +241,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
-    | '/pending'
     | '/register'
     | '/select-section'
     | '/announcements'
-    | '/approvals'
     | '/attendance'
     | '/audit-logs'
     | '/check-in'
@@ -287,11 +265,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/login'
-    | '/pending'
     | '/register'
     | '/select-section'
     | '/_app/announcements'
-    | '/_app/approvals'
     | '/_app/attendance'
     | '/_app/audit-logs'
     | '/_app/check-in'
@@ -314,7 +290,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
-  PendingRoute: typeof PendingRoute
   RegisterRoute: typeof RegisterRoute
   SelectSectionRoute: typeof SelectSectionRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -343,13 +318,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pending': {
-      id: '/pending'
-      path: '/pending'
-      fullPath: '/pending'
-      preLoaderRoute: typeof PendingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -369,13 +337,6 @@ declare module '@tanstack/react-router' {
       path: '/announcements'
       fullPath: '/announcements'
       preLoaderRoute: typeof AppAnnouncementsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/approvals': {
-      id: '/_app/approvals'
-      path: '/approvals'
-      fullPath: '/approvals'
-      preLoaderRoute: typeof AppApprovalsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/attendance': {
@@ -495,7 +456,6 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAnnouncementsRoute: typeof AppAnnouncementsRoute
-  AppApprovalsRoute: typeof AppApprovalsRoute
   AppAttendanceRoute: typeof AppAttendanceRoute
   AppAuditLogsRoute: typeof AppAuditLogsRoute
   AppCheckInRoute: typeof AppCheckInRoute
@@ -515,7 +475,6 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnnouncementsRoute: AppAnnouncementsRoute,
-  AppApprovalsRoute: AppApprovalsRoute,
   AppAttendanceRoute: AppAttendanceRoute,
   AppAuditLogsRoute: AppAuditLogsRoute,
   AppCheckInRoute: AppCheckInRoute,
@@ -539,7 +498,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
-  PendingRoute: PendingRoute,
   RegisterRoute: RegisterRoute,
   SelectSectionRoute: SelectSectionRoute,
   ApiChatRoute: ApiChatRoute,

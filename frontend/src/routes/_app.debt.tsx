@@ -3,7 +3,14 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { Wallet, TrendingDown, CheckCircle2, AlertCircle } from "lucide-react";
 import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip } from "recharts";
@@ -37,16 +44,25 @@ function DebtPage() {
     { name: "Paid", value: paidDebt },
     { name: "Late / Pending", value: pendingDebt },
   ];
-  const DEBT_COLORS = ["#3b82f6", "#eab308"];
+  // Keep pie-chart colors dark and readable across light and dark themes.
+  const DEBT_COLORS = ["#166534", "#a16207"];
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Debt & Contributions</h2>
-        <p className="text-sm text-muted-foreground">Track dues, contributions, and clearance status in Turkish Lira (₺).</p>
+        <p className="text-sm text-muted-foreground">
+          Track dues, contributions, and clearance status in Turkish Lira (₺).
+        </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total Balance" value={debt ? `₺${debt.total_debt.toLocaleString()}` : "Loading..."} icon={Wallet} variant="gold" hint="Turkish Lira (₺)" />
+        <StatCard
+          label="Total Balance"
+          value={debt ? `₺${debt.total_debt.toLocaleString()}` : "Loading..."}
+          icon={Wallet}
+          variant="gold"
+          hint="Turkish Lira (₺)"
+        />
         <StatCard
           label="Paid Amount"
           value={debt ? `₺${debt.total_paid.toLocaleString()}` : "Loading..."}
@@ -55,7 +71,14 @@ function DebtPage() {
           delay={0.05}
           hint="Turkish Lira (₺)"
         />
-        <StatCard label="Pending Debt" value={debt ? `₺${pendingDebt.toLocaleString()}` : "Loading..."} icon={AlertCircle} variant="destructive" delay={0.1} hint="Turkish Lira (₺)" />
+        <StatCard
+          label="Pending Debt"
+          value={debt ? `₺${pendingDebt.toLocaleString()}` : "Loading..."}
+          icon={AlertCircle}
+          variant="destructive"
+          delay={0.1}
+          hint="Turkish Lira (₺)"
+        />
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2 shadow-soft">
@@ -76,13 +99,20 @@ function DebtPage() {
                   debt.details.map((detail) => (
                     <TableRow key={detail.id}>
                       <TableCell className="font-medium">{detail.reason}</TableCell>
-                      <TableCell className="text-muted-foreground">{new Date(detail.date).toLocaleDateString()}</TableCell>
-                      <TableCell className="text-right font-medium">₺{detail.amount.toLocaleString()}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {new Date(detail.date).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        ₺{detail.amount.toLocaleString()}
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center text-sm text-muted-foreground py-8">
+                    <TableCell
+                      colSpan={3}
+                      className="text-center text-sm text-muted-foreground py-8"
+                    >
                       {loading ? "Loading debt records..." : "No debt records found."}
                     </TableCell>
                   </TableRow>
@@ -102,7 +132,13 @@ function DebtPage() {
               <div className="h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={40} outerRadius={80}>
+                    <Pie
+                      data={chartData}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={40}
+                      outerRadius={80}
+                    >
                       {chartData.map((_, i) => (
                         <Cell key={i} fill={DEBT_COLORS[i]} />
                       ))}
@@ -118,11 +154,23 @@ function DebtPage() {
             )}
             <div className="mt-4 space-y-2">
               <div className="flex justify-between text-xs font-medium">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: DEBT_COLORS[0] }} />Paid</span>
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ background: DEBT_COLORS[0] }}
+                  />
+                  Paid
+                </span>
                 <span>₺{paidDebt.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-xs font-medium">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: DEBT_COLORS[1] }} />Late / Pending</span>
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ background: DEBT_COLORS[1] }}
+                  />
+                  Late / Pending
+                </span>
                 <span>₺{pendingDebt.toLocaleString()}</span>
               </div>
             </div>
@@ -131,5 +179,4 @@ function DebtPage() {
       </div>
     </div>
   );
-
 }

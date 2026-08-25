@@ -10,6 +10,8 @@ export default defineConfig({
       emptyOutDir: true,
     },
     server: {
+      // BACKEND HANDOFF: point these namespaces at the Node.js API during local development.
+      // Keep the frontend service paths relative so the same React code works in dev and production.
       proxy: {
         "/auth": { target: "http://127.0.0.1:4000", changeOrigin: true },
         "/accounts": { target: "http://127.0.0.1:4000", changeOrigin: true },

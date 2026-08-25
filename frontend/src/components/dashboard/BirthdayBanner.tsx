@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Cake } from "lucide-react";
-import { BASE_URL } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 
 interface BirthdayPerson {
   id: string;
@@ -15,11 +15,11 @@ export function BirthdayBanner() {
   const [birthdays, setBirthdays] = useState<BirthdayPerson[]>([]);
 
   useEffect(() => {
-    fetch(`${BASE_URL}/birthdays/`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem("avc_token")}` },
-    })
-      .then((r) => r.json())
-      .then((res) => setBirthdays(res.data || []))
+    // BACKEND HANDOFF: keep this request on the shared API client so it receives the
+    // same Node.js base URL, auth header, and error handling as the other dashboard data.
+    api
+      .get<BirthdayPerson[]>("/birthdays/")
+      .then((response) => setBirthdays(response.data || []))
       .catch(() => {});
   }, []);
 
@@ -36,9 +36,7 @@ export function BirthdayBanner() {
           <Cake className="h-5 w-5 text-pink-500" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-pink-700 dark:text-pink-300">
-            Happy Birthday!
-          </p>
+          <p className="text-sm font-semibold text-pink-700 dark:text-pink-300">Happy Birthday!</p>
           <p className="text-sm text-muted-foreground">
             {birthdays.map((b) => b.full_name).join(", ")}
             {birthdays.length === 1 ? " is" : " are"} celebrating today! 🎉

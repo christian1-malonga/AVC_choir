@@ -21,7 +21,8 @@ export const CHART_COLORS = {
   navyLight: "oklch(0.35 0.06 260)",
 } as const;
 
-export const DEBT_COLORS = [CHART_COLORS.navy, CHART_COLORS.gold, CHART_COLORS.red] as const;
+// Pie charts use dark colors for stronger contrast and a consistent visual language.
+export const DEBT_COLORS = ["#166534", "#a16207", "#991b1b"] as const;
 
 /*
  * Gradient fill for area charts — subtle fade from the line color to transparent.

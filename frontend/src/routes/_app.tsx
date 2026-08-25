@@ -22,7 +22,8 @@ function AppLayout() {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
   const fetchedRef = useRef(false);
 
-  // Refresh user data from backend on mount
+  // BACKEND HANDOFF: refresh the current session from Node.js on mount.
+  // authService.me() should read the Authorization: Bearer token and return the current user.
   useEffect(() => {
     if (!hydrated || !user || fetchedRef.current) return;
     fetchedRef.current = true;
@@ -39,7 +40,8 @@ function AppLayout() {
   useEffect(() => {
     if (!hydrated) return;
     if (!user) navigate({ to: "/login" });
-    else if (!user.approved) navigate({ to: "/pending" });
+    // Approval is intentionally not a frontend gate. A valid authenticated user can continue
+    // directly; only section setup remains as a separate page when the API requires it.
     else if (!user.section) navigate({ to: "/select-section" });
   }, [user, hydrated, navigate]);
 

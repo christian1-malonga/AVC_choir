@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Upload, FileText, Wallet, CheckCircle2, UserCheck, DollarSign, File as FileIcon, Calendar } from "lucide-react";
+import {
+  Upload,
+  FileText,
+  Wallet,
+  CheckCircle2,
+  UserCheck,
+  DollarSign,
+  File as FileIcon,
+  Calendar,
+} from "lucide-react";
 import { StatCard } from "./StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,12 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -65,7 +69,10 @@ export function SecretaryDashboard() {
 
   useEffect(() => {
     loadDocs();
-    membersService.list().then((res) => setMembers(res.data)).catch(() => {});
+    membersService
+      .list()
+      .then((res) => setMembers(res.data))
+      .catch(() => {});
   }, []);
 
   const debtRecordsCount = documents.filter((doc) => doc.category === "debt").length;
@@ -82,11 +89,14 @@ export function SecretaryDashboard() {
     if (!selectedUserForAtt) return;
     setSavingAttendance(true);
     try {
-      await attendanceService.mark({
-        date: attDate,
-        user_id: Number(selectedUserForAtt),
-        status: attStatus,
-      });
+      // BACKEND HANDOFF: the Node.js attendance endpoint receives one date and a records array.
+      await attendanceService.mark(attDate, [
+        {
+          user_id: selectedUserForAtt,
+          status: attStatus,
+        },
+      ]);
+
       toast.success("Member attendance recorded successfully.");
       setAttendanceDialogOpen(false);
       setSelectedUserForAtt("");
@@ -137,11 +147,7 @@ export function SecretaryDashboard() {
           >
             <UserCheck className="mr-2 h-4 w-4" /> Mark Attendance
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setDebtDialogOpen(true)}
-          >
+          <Button size="sm" variant="outline" onClick={() => setDebtDialogOpen(true)}>
             <Wallet className="mr-2 h-4 w-4" /> Update Member Debt
           </Button>
         </div>
@@ -209,9 +215,7 @@ export function SecretaryDashboard() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{f.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {(f.size / 1024).toFixed(1)} KB
-                    </p>
+                    <p className="text-xs text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
                   </div>
                   <Badge variant="secondary">Ready</Badge>
                 </div>
@@ -285,11 +289,7 @@ export function SecretaryDashboard() {
           <div className="space-y-4 py-2">
             <div>
               <p className="text-sm font-medium mb-1.5">Date</p>
-              <Input
-                type="date"
-                value={attDate}
-                onChange={(e) => setAttDate(e.target.value)}
-              />
+              <Input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} />
             </div>
             <div>
               <p className="text-sm font-medium mb-1.5">Select Member</p>

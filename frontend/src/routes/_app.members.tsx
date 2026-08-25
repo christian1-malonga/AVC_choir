@@ -48,6 +48,7 @@ function MembersPage() {
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [savingRole, setSavingRole] = useState(false);
 
+  // BACKEND HANDOFF: this list should return active accounts without approval-state fields.
   const loadMembers = () => {
     membersService
       .list()
@@ -144,15 +145,15 @@ function MembersPage() {
           <CardTitle className="text-base">All members ({filtered.length})</CardTitle>
         </CardHeader>
         <CardContent>
-            <div className="rounded-lg border border-border/70 overflow-x-auto">
-              <Table>
+          <div className="rounded-lg border border-border/70 overflow-x-auto">
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Section</TableHead>
                   <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
+
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -178,17 +179,7 @@ function MembersPage() {
                         {m.role ?? "member"}
                       </Badge>
                     </TableCell>
-                    <TableCell>
-                      <Badge
-                        className={
-                          m.is_approved
-                            ? "bg-success text-success-foreground"
-                            : "bg-warning text-warning-foreground"
-                        }
-                      >
-                        {m.is_approved ? "Approved" : "Pending"}
-                      </Badge>
-                    </TableCell>
+
                     <TableCell className="text-right space-x-1">
                       <Button
                         size="sm"
@@ -212,7 +203,8 @@ function MembersPage() {
                 {!filtered.length && (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={5}
+
                       className="text-center text-sm text-muted-foreground py-8"
                     >
                       No members found.

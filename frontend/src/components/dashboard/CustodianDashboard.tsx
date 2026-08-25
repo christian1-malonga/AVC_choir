@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useNavigate } from "@tanstack/react-router";
 import { musicService, type Song } from "@/lib/api/services/music";
-import { MemberDashboard } from "./MemberDashboard";
+
 import { toast } from "sonner";
 
 export function CustodianDashboard() {
@@ -33,7 +33,9 @@ export function CustodianDashboard() {
   const docxCount = songs.filter((song) => !!song.docx_file).length;
 
   const filteredSongs = songs.filter((s) => {
-    const matchesSearch = s.title.toLowerCase().includes(q.toLowerCase()) || (s.composer && s.composer.toLowerCase().includes(q.toLowerCase()));
+    const matchesSearch =
+      s.title.toLowerCase().includes(q.toLowerCase()) ||
+      (s.composer && s.composer.toLowerCase().includes(q.toLowerCase()));
     if (!matchesSearch) return false;
     if (fileTypeFilter === "PDF") return !!s.pdf_file;
     if (fileTypeFilter === "DOCX") return !!s.docx_file;
@@ -104,7 +106,11 @@ export function CustodianDashboard() {
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">Repertoire Scores & Audio</CardTitle>
             {fileTypeFilter !== "ALL" && (
-              <Badge variant="secondary" className="cursor-pointer" onClick={() => setFileTypeFilter("ALL")}>
+              <Badge
+                variant="secondary"
+                className="cursor-pointer"
+                onClick={() => setFileTypeFilter("ALL")}
+              >
                 Filter: {fileTypeFilter} ✕
               </Badge>
             )}
@@ -136,9 +142,13 @@ export function CustodianDashboard() {
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-semibold text-sm sm:text-base">{s.title}</p>
-                      <Badge variant="outline" className="text-[10px] capitalize">{s.category}</Badge>
+                      <Badge variant="outline" className="text-[10px] capitalize">
+                        {s.category}
+                      </Badge>
                     </div>
-                    {s.composer && <p className="text-xs text-muted-foreground">Composer: {s.composer}</p>}
+                    {s.composer && (
+                      <p className="text-xs text-muted-foreground">Composer: {s.composer}</p>
+                    )}
                   </div>
                 </div>
 
@@ -164,7 +174,9 @@ export function CustodianDashboard() {
                       <audio controls src={s.audio_file} className="h-6 w-36 sm:w-44" />
                     </div>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground italic px-2">No audio attached</span>
+                    <span className="text-[11px] text-muted-foreground italic px-2">
+                      No audio attached
+                    </span>
                   )}
                 </div>
               </motion.div>
@@ -177,12 +189,6 @@ export function CustodianDashboard() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Shared Core Member Overview */}
-      <div className="border-t border-border/60 pt-6">
-        <h3 className="text-lg font-semibold mb-4">Core Member Overview</h3>
-        <MemberDashboard />
-      </div>
     </div>
   );
 }
