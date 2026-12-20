@@ -1,98 +1,193 @@
 <div align="center">
 
-# 🎶 AVC Choir Portal
+# AVC Choir Portal
 
-**The management platform of the St. Barnabas Amazing Voices Choir — members, attendance with self check-in, dues, music library, minutes and announcements, with a dashboard for every role.**
+**Role-based management platform for the St. Barnabas Amazing Voices Choir: membership, attendance with self check-in, a dues ledger, a music library, meeting minutes and a data-grounded assistant.**
 
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![TanStack](https://img.shields.io/badge/TanStack-Start%20%2B%20Router-FF4154)
-![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-built--in-003B57?logo=sqlite&logoColor=white)
-![Tests](https://img.shields.io/badge/API%20tests-10%20passing-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TanStack](https://img.shields.io/badge/TanStack-Start%20%2B%20Router-FF4154?style=flat-square)](https://tanstack.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-5-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
+[![Tests](https://img.shields.io/badge/API%20tests-10%20passing-2EA44F?style=flat-square)](#testing)
+[![License](https://img.shields.io/badge/license-MIT-0A66C2?style=flat-square)](LICENSE)
 
-<img src="docs/president-dashboard.jpg" alt="President dashboard" width="820">
+[Overview](#overview) · [Roles](#roles-and-permissions) · [Dues ledger](#dues-ledger) · [Architecture](#architecture) · [Security](#security) · [Quick start](#quick-start) · [API](#api-reference)
+
+<img src="docs/president-dashboard.jpg" alt="President dashboard with attendance and dues statistics" width="820">
 
 </div>
 
 ---
 
-## Features
+## Overview
 
-| Role | What they can do |
+A choir of several dozen singers generates a surprising amount of administration: rehearsal attendance, lateness and
+absence fees, payments and receipts, scores and practice tracks, meeting minutes and announcements. Before this
+portal, that work lived in spreadsheets and group chats.
+
+The AVC Choir Portal centralises it in one application with a dashboard for every committee role, an auditable
+financial ledger, rehearsal check-in by code, and **AVC Bot**, an assistant that answers members' questions from the
+choir's own records.
+
+## Roles and permissions
+
+| Role | Responsibilities in the platform |
 |---|---|
-| **Member** | Choose a voice section, follow attendance and dues, check in to rehearsal with a code, download scores and practice tracks, read announcements, ask **AVC Bot**. |
-| **President** | Everything below, plus manage members and roles, statistics, and the full **audit log**. |
-| **Secretary** | Upload meeting minutes and documents, record attendance and dues, post announcements. |
-| **Custodian** | Manage the music library and voice notes, record payments with their receipts. |
-| **Provost** | Open rehearsal sessions (check-in codes), take attendance, close a session (everyone missing is marked absent), import dues from CSV. |
+| Member | Select a voice section, follow personal attendance and dues, check in to rehearsals with a code, download scores and practice tracks, read announcements, ask AVC Bot |
+| Provost | Open rehearsal sessions with check-in codes, take attendance, close sessions (absentees are marked automatically), import dues from CSV |
+| Secretary | Publish meeting minutes and documents, record attendance and dues, post announcements |
+| Custodian | Manage the music library and voice notes, record payments with receipts |
+| President | All of the above, plus member and role management, statistics and the full audit log |
 
-**How dues work** — every fee is an entry in a ledger: an absence adds the absence fee, lateness the late fee
-(in Turkish lira, configurable), a receipt records a payment. Correcting an attendance record replaces its fee, and
-setting totals by hand writes dated adjustments, so the history is never lost. Members are notified of each change.
+<p align="center"><img src="docs/members.jpg" alt="Member and role management" width="720"></p>
 
-**AVC Bot** answers *“How much do I owe?”*, *“How is my attendance?”*, *“When is the next rehearsal?”*, *“Who is the
-provost?”* from the choir's own data — it never invents a figure.
+## Dues ledger
 
-<p align="center"><img src="docs/members.jpg" alt="Members and roles" width="720"></p>
+Fees are modelled as an **append-only ledger** rather than a single editable balance.
+
+| Event | Ledger effect |
+|---|---|
+| Absence | Adds the configured absence fee |
+| Late arrival | Adds the configured lateness fee (Turkish lira, configurable) |
+| Payment with receipt | Adds a credit entry |
+| Attendance correction | Replaces the fee generated by the original record |
+| Manual total change | Writes a dated adjustment entry |
+
+Every change is attributable and the history is never overwritten. Members are notified of each entry that affects them.
+
+## AVC Bot
+
+A deterministic assistant that answers from live database queries and never invents a figure.
+
+| Example question | Data source |
+|---|---|
+| "How much do I owe?" | The member's ledger |
+| "How is my attendance?" | Attendance records and rate |
+| "When is the next rehearsal?" | Scheduled sessions |
+| "Who is the provost?" | Current role assignments |
 
 ## Architecture
 
-```
-frontend/   React 19 · TanStack Start/Router · Tailwind · shadcn/ui · Recharts
-   │  src/lib/api/client.ts   one HTTP client: bearer token, JSON or multipart, readable errors
-   ▼
-backend/    Node.js 22 · Express 5 · TypeScript · built-in SQLite (node:sqlite) · Zod · Multer
-   ├── routes/auth.ts         register, login, sessions, profile, members & roles, birthdays
-   ├── routes/attendance.ts   attendance, rehearsal sessions, self check-in
-   ├── routes/library.ts      music, minutes, documents, voice notes, receipts (file uploads)
-   ├── routes/admin.ts        dues ledger & CSV import, notifications, statistics, audit log
-   └── routes/chatbot.ts      AVC Bot
+```mermaid
+flowchart TB
+    subgraph Frontend["Frontend (React 19, TanStack Start and Router)"]
+        P[Role dashboards<br/>Tailwind, shadcn/ui, Recharts]
+        C[API client<br/>bearer token, JSON and multipart,<br/>typed errors]
+        P --> C
+    end
+    subgraph Backend["Backend (Node.js 22, Express 5, TypeScript)"]
+        MW[Middleware<br/>Helmet, CORS allow-list,<br/>rate limiting, Zod validation]
+        A[auth<br/>accounts, sessions, roles]
+        AT[attendance<br/>sessions, check-in]
+        L[library<br/>music, minutes, receipts]
+        AD[admin<br/>ledger, CSV import,<br/>statistics, audit log]
+        B[chatbot<br/>AVC Bot]
+        MW --> A & AT & L & AD & B
+    end
+    C -->|REST /api| MW
+    A & AT & L & AD & B --> DB[(SQLite<br/>node:sqlite)]
+    L --> FS[(Upload storage)]
 ```
 
-**Security** — passwords hashed with bcrypt; opaque session tokens stored only as SHA-256 hashes and revoked on
-logout; role checks on every endpoint; rate-limited login; uploads with random names, extension whitelist and size
-limits; input validated with Zod; Helmet headers and a CORS allow-list.
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, TanStack Start and Router, Tailwind CSS, shadcn/ui, Recharts |
+| API | Express 5 in TypeScript, Zod schemas, Multer for uploads |
+| Persistence | Built-in Node.js SQLite driver (`node:sqlite`), no native build step |
+| Demo deployment | Static frontend with mock data (`VITE_DEMO_MODE=true`) on Netlify |
 
-## Getting started
+## Security
+
+| Concern | Control |
+|---|---|
+| Passwords | bcrypt hashing |
+| Sessions | Opaque tokens stored only as SHA-256 hashes, revoked on logout |
+| Authorisation | Role check on every endpoint |
+| Brute force | Rate-limited login |
+| Uploads | Random file names, extension allow-list, size limits |
+| Input | Zod validation on every request body |
+| Transport | Helmet security headers and a CORS allow-list |
+| Accountability | Audit log of administrative actions |
+
+## Quick start
+
+### Backend (http://localhost:4000)
 
 ```bash
-# 1. API — http://localhost:4000
 cd backend
 npm install
 cp .env.example .env
-npm run seed -- <password-for-demo-accounts>   # 10 demo members, one per role (e.g. grace@avc.example = president)
+npm run seed -- <demo-password>     # 10 demo members, one per role
 npm run dev
-
-# 2. Web app — in another terminal
-cd frontend
-npm install
-npm run dev                                    # the Vite proxy forwards API calls to the backend
 ```
 
-Set `VITE_DEMO_MODE=true` to run the frontend alone with mock data (that is how the static demo is deployed).
+### Frontend
 
-## API overview
+```bash
+cd frontend
+npm install
+npm run dev                          # the Vite proxy forwards API calls to the backend
+```
+
+Set `VITE_DEMO_MODE=true` to run the frontend alone with mock data.
+
+## API reference
 
 | Area | Endpoints |
 |---|---|
 | Accounts | `POST /auth/register/` · `POST /auth/login/` · `GET /auth/me/` · `POST /auth/logout/` · `POST /auth/section/` · `PATCH /accounts/profile/` |
 | Members | `GET /auth/users/?section=&q=` · `POST /auth/users/:id/role/` · `DELETE /auth/users/:id/` · `GET /auth/roles/` · `GET /birthdays/` |
 | Attendance | `GET /choir/attendance/my/` · `GET /choir/attendance/` · `POST /choir/attendance/` · `POST /choir/sessions/` · `POST /choir/sessions/:id/close/` · `POST /choir/attendance/check-in/` |
-| Dues | `GET /debts/my/` · `GET /debts/list/` · `POST /debts/user/:id/` · `POST /debts/bulk/` (CSV) · `GET/POST /receipts/` |
-| Library | `GET/POST /music/` · `GET/DELETE /music/:id/` · `GET/POST /documents/meetings/` · `GET/POST /documents/general/` · `DELETE /documents/:id/` · `GET/POST /voice-notes/` |
+| Dues | `GET /debts/my/` · `GET /debts/list/` · `POST /debts/user/:id/` · `POST /debts/bulk/` (CSV) · `GET` and `POST /receipts/` |
+| Library | `GET` and `POST /music/` · `GET` and `DELETE /music/:id/` · `/documents/meetings/` · `/documents/general/` · `DELETE /documents/:id/` · `/voice-notes/` |
 | Communication | `GET /notifications/` · `POST /notifications/:id/read/` · `POST /notifications/announcements/` · `POST /api/chatbot/message/` |
-| Admin | `GET /analytics/stats/` · `GET /audit-logs/` |
+| Administration | `GET /analytics/stats/` · `GET /audit-logs/` |
 
-Errors always come back as `{ "detail": "…" }`, which the screens show as is.
+Errors are returned as `{ "detail": "..." }`, which the interface displays directly.
 
-## Tests
+## Testing
 
 ```bash
-cd backend && npm test        # 10 end-to-end API tests: accounts, roles, fees, check-in, ledger, uploads, bot
+cd backend
+npm test
 ```
+
+Ten end-to-end API tests cover accounts, role enforcement, fee generation, check-in, the ledger, uploads and AVC Bot.
+
+## Project structure
+
+```
+AVC_choir/
+├── frontend/
+│   └── src/
+│       ├── routes/            Pages and role dashboards
+│       ├── components/        UI components
+│       └── lib/api/client.ts  HTTP client
+├── backend/
+│   ├── src/
+│   │   ├── routes/            auth, attendance, library, admin, chatbot
+│   │   ├── db.ts              Schema and SQLite access
+│   │   ├── debts.ts           Dues ledger logic
+│   │   ├── auth.ts            Sessions and role guards
+│   │   ├── uploads.ts         Upload validation and storage
+│   │   └── seed.ts            Demo data
+│   └── tests/                 API test suite
+└── docs/                      Screenshots
+```
+
+## Roadmap
+
+- [ ] Rehearsal scheduling with calendar export
+- [ ] Mobile-first check-in with QR codes
+- [ ] Online payment integration for dues
+- [ ] Section leader dashboards
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ## Author
 
-**Christian Malonga** — [@christian1-malonga](https://github.com/christian1-malonga) · [MIT License](LICENSE)
+**Christian Malonga** — AI Engineer · [GitHub](https://github.com/christian1-malonga)
