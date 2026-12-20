@@ -5,6 +5,8 @@
 [build.environment]
   NITRO_PRESET = "netlify"
   NODE_VERSION = "20"
+  # Static demo without a backend. Remove and set VITE_API_URL to use the real Node.js API.
+  VITE_DEMO_MODE = "true"
 
 [[redirects]]
   from   = "/*"

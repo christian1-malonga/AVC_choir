@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { AuthUser } from "@/lib/api/services/auth";
+import { authService, type AuthUser } from "@/lib/api/services/auth";
 
 export type Role = "member" | "president" | "secretary" | "custodian" | "provost";
 export type Section = "bass" | "tenor" | "alto" | "soprano";
@@ -58,9 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
-  // BACKEND HANDOFF: call authService.logout() before clearing local state when the API
-  // invalidates sessions server-side. This frontend-only context currently clears locally.
   const logout = useCallback(() => {
+    if (window.localStorage.getItem("avc_token")) authService.logout().catch(() => {});
     window.localStorage.removeItem("avc_token");
     setUser(null);
     persist(null);

@@ -1,4 +1,10 @@
-export const BASE_URL = "";
+/**
+ * Address of the Node.js API (see ../backend). Empty = same origin: in development the Vite proxy
+ * forwards /auth, /choir, /music… to http://127.0.0.1:4000.
+ * VITE_DEMO_MODE=true answers every request from the mock data below (static demo, no server).
+ */
+export const BASE_URL: string = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+export const MOCK_MODE = import.meta.env.VITE_DEMO_MODE === "true";
 
 type ApiResponse<T> = { data: T; status: number; statusText?: string };
 
@@ -121,11 +127,8 @@ function persistUser(user: unknown) {
   }
 }
 
-// BACKEND HANDOFF: replace this local mock request layer with the real Node.js HTTP client.
-// Keep the api.get/post/put/patch/delete signatures stable so auth services and screens do not change.
-// The real client must add `Authorization: Bearer <token>` for protected requests and normalize
-// non-2xx responses into an error shape the auth screens can display.
-async function request<T>(method: string, url: string, data?: unknown): Promise<ApiResponse<T>> {
+/** Demo mode: answers every request from the local mock data. */
+async function mockRequest<T>(method: string, url: string, data?: unknown): Promise<ApiResponse<T>> {
   if (url.includes("/auth/login/") || url.includes("/auth/register/")) {
     // FRONTEND DEMO: this branch intentionally accepts any email and password.
     // BACKEND HANDOFF: replace only this mock branch with real Node.js requests.
@@ -141,13 +144,51 @@ async function request<T>(method: string, url: string, data?: unknown): Promise<
   return { data: valueFor(url) as T, status: 200 };
 }
 
-export const api = {
-  get: <T>(url: string, _config?: unknown) => request<T>("GET", url),
-  post: <T>(url: string, data?: unknown, _config?: unknown) => request<T>("POST", url, data),
-  put: <T>(url: string, data?: unknown, _config?: unknown) => request<T>("PUT", url, data),
-  patch: <T>(url: string, data?: unknown, _config?: unknown) => request<T>("PATCH", url, data),
-  delete: <T>(url: string, _config?: unknown) => request<T>("DELETE", url),
-};
+type RequestConfig = { params?: Record<string, string | number | undefined | null>; headers?: Record<string, string> };
 
-// BACKEND HANDOFF: switch this flag only when the real API is ready; no backend is connected here.
-export const MOCK_MODE = true;
+/** Error with an axios-like `response`, so screens can read `err.response.status`; the message is the API's `detail`. */
+export class ApiError extends Error {
+  response: { status: number; data: unknown };
+  constructor(status: number, data: unknown) {
+    const detail = data && typeof data === "object" && "detail" in data ? String((data as { detail: unknown }).detail) : "";
+    super(detail || `Request failed (${status})`);
+    this.response = { status, data };
+  }
+}
+
+export const authToken = () => (typeof window === "undefined" ? null : window.localStorage.getItem("avc_token"));
+
+/** Real HTTP client for the Node.js API: bearer token, JSON or multipart bodies, readable errors. */
+async function httpRequest<T>(method: string, url: string, data?: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(config?.params ?? {})) if (value !== undefined && value !== null && value !== "") query.set(key, String(value));
+  const headers: Record<string, string> = {};
+  const token = authToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const isForm = typeof FormData !== "undefined" && data instanceof FormData;
+  if (data !== undefined && !isForm) headers["Content-Type"] = "application/json";
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${url}${query.size ? `?${query}` : ""}`, {
+      method,
+      headers,
+      body: data === undefined ? undefined : isForm ? (data as FormData) : JSON.stringify(data),
+    });
+  } catch {
+    throw new ApiError(0, { detail: "Cannot reach the server. Check your connection and try again." });
+  }
+  const body = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, body);
+  return { data: body as T, status: res.status, statusText: res.statusText };
+}
+
+const request = <T>(method: string, url: string, data?: unknown, config?: RequestConfig) =>
+  MOCK_MODE ? mockRequest<T>(method, url, data) : httpRequest<T>(method, url, data, config);
+
+export const api = {
+  get: <T>(url: string, config?: RequestConfig) => request<T>("GET", url, undefined, config),
+  post: <T>(url: string, data?: unknown, config?: RequestConfig) => request<T>("POST", url, data, config),
+  put: <T>(url: string, data?: unknown, config?: RequestConfig) => request<T>("PUT", url, data, config),
+  patch: <T>(url: string, data?: unknown, config?: RequestConfig) => request<T>("PATCH", url, data, config),
+  delete: <T>(url: string, config?: RequestConfig) => request<T>("DELETE", url, undefined, config),
+};

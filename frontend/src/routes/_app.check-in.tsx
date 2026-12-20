@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Fingerprint, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { api } from "@/lib/api/client";
 
 export const Route = createFileRoute("/_app/check-in")({
   component: CheckInPage,
@@ -22,19 +23,8 @@ function CheckInPage() {
     if (!code.trim()) return toast.error("Please enter a session code.");
     setLoading(true);
     try {
-      const res = await fetch("/choir/attendance/check-in/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("avc_token")}`,
-        },
-        body: JSON.stringify({ code: code.trim() }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Check-in failed.");
-      }
-      toast.success("Checked in successfully!");
+      const res = await api.post<{ detail: string }>("/choir/attendance/check-in/", { code: code.trim() });
+      toast.success(res.data?.detail || "Checked in successfully!");
       setCode("");
     } catch (err: any) {
       toast.error(err.message || "Unable to check in.");
